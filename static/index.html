@@ -164,6 +164,10 @@
   .linha-lista .txt { font-weight: 600; font-size: 14px; } .linha-lista .onde { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
   .linha-lista .del { font: inherit; background: none; border: 0; color: var(--sub); font-size: 15px; padding: 6px; cursor: pointer; }
   .linha-lista .lado { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .linha-lista .ver-fol { display: block; font: inherit; font-size: 12.5px; color: var(--acento); background: none; border: 0; padding: 2px 0 0; margin-top: 2px; cursor: pointer; text-align: left; }
+  .linha-lista .fol-aberto { grid-column: 1 / -1; padding-top: 4px; }
+  .linha-lista .fol-aberto img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #fff; border-radius: 10px; }
+  .linha-lista .fol-aberto a { color: var(--acento); font-size: 13px; font-weight: 600; text-decoration: none; }
   .totais { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 0 0 14px; }
   .total { background: var(--card); border-radius: var(--raio); padding: 10px 12px; }
   .total b { font-size: 17px; display: block; } .total.melhor { box-shadow: 0 0 0 2px var(--acento) inset; }
@@ -188,6 +192,7 @@
   body.modo-mercado .linha-lista { padding: 16px 14px; }
   body.modo-mercado .linha-lista .txt { font-size: 21px; font-weight: 700; }
   body.modo-mercado .linha-lista input[type=checkbox] { width: 30px; height: 30px; }
+  body.modo-mercado .ver-fol, body.modo-mercado .fol-aberto { display: none; }
   body.modo-mercado .linha-lista .onde, body.modo-mercado .linha-lista .lado, body.modo-mercado header, body.modo-mercado nav,
   body.modo-mercado #formLista, body.modo-mercado #modoLista, body.modo-mercado #resumoLista, body.modo-mercado #tituloTotais,
   body.modo-mercado #infoTotais, body.modo-mercado #totais, body.modo-mercado #rotaLista, body.modo-mercado .so-fora-do-mercado { display: none; }
@@ -503,7 +508,7 @@ const Estatico = {
     this._folChave = chaveFol;
     this._fol = this.folhetosDaRegiao().flatMap(f => (this.lidos[f.imagem] || []).filter(i => i.nome && i.preco).map(i => preparar(finalizar({
       mercado: f.mercado, nome: i.nome, preco: +i.preco, preco_de: i.preco_de, marca: "", imagem: f.imagem, url: f.imagem,
-      origem: "folheto", validade: f.validade || "", extra: i.condicao || "",
+      origem: "folheto", validade: f.validade || "", extra: i.condicao || "", pagina: f.pagina || 0, titulo: f.titulo || "",
     }))));
     return this._fol;
   },
@@ -1558,6 +1563,7 @@ function planoLista() {
   return {itens, custos, ranking, melhorTotal, achados, par: melhorDupla(itens, custos)};
 }
 
+const folhetoAberto = new Set();
 function desenharLista() {
   const itens = Dados.d.lista, plano = planoLista();
   document.querySelectorAll("#modoLista button").forEach(b => { b.classList.toggle("ativo", b.dataset.modo === modoLista); b.setAttribute("aria-selected", b.dataset.modo === modoLista); });
@@ -1578,12 +1584,18 @@ function desenharLista() {
         onde += `<br>💡 Mais barato: ${esc(pr.melhor.mercado)} — ${esc(pr.melhor.nome)} (${brl(pr.melhor.preco)})`;
     } else if (i.prod) onde = `Escolhido: <b>${esc(i.prod.mercado)}</b> — ${esc(i.prod.nome)}`;
     const valor = c ? c.valor : usado ? usado.preco * i.qtd : null;
+    const folUrl = usado?.origem === "folheto" ? (usado.url || usado.imagem) : "";
+    const aberto = folUrl && folhetoAberto.has(String(i.id));
+    const btnFol = folUrl ? `<button type=button class="ver-fol" data-c="fol" aria-expanded="${!!aberto}">Ver folheto do ${esc(usado.mercado)}${usado.pagina ? ` · pág. ${esc(String(usado.pagina))}` : ""}</button>` : "";
+    const areaFol = aberto ? `<div class="fol-aberto">${/\.pdf(\?.*)?$/i.test(folUrl)
+      ? `<a href="${esc(folUrl)}" target="_blank" rel="noopener">Abrir o PDF do folheto ↗</a>`
+      : `<a href="${esc(folUrl)}" target="_blank" rel="noopener"><img src="${esc(folUrl)}" alt="${esc(usado.titulo || `Folheto ${usado.mercado}`)}" loading="lazy"></a>`}</div>` : "";
     return `<div class="linha-lista${i.feito ? " feito" : ""}" data-id="${i.id}">
       <input type="checkbox" data-c="feito"${i.feito ? " checked" : ""} title="Já peguei" aria-label="Já peguei">
-      <div><div class="txt">${esc(i.texto)}</div><div class="onde">${onde}</div></div>
+      <div><div class="txt">${esc(i.texto)}</div><div class="onde">${onde}</div>${btnFol}</div>
       <div class="lado"><div class="preco valor"><b>${valor != null ? brl(valor) : ""}</b></div>
         <input type="number" min="1" value="${i.qtd}" data-c="qtd" title="Quantidade" aria-label="Quantidade"></div>
-      <button class="del" data-c="del" title="Remover" aria-label="Remover" type="button">✕</button></div>`;
+      <button class="del" data-c="del" title="Remover" aria-label="Remover" type="button">✕</button>${areaFol}</div>`;
   };
   const secao = (esq, dir = "") => `<div class="secao-lista"><span>${esq}</span><b>${dir}</b></div>`;
   const par = modoLista === "dois" ? plano.par : null;
@@ -1830,8 +1842,15 @@ $("#itensLista").addEventListener("change", e => {
   Dados.salvar(); desenharLista();
 });
 $("#itensLista").addEventListener("click", e => {
-  if (e.target.dataset.c !== "del") return;
-  const id = e.target.closest("[data-id]").dataset.id;
+  const btn = e.target.closest("[data-c]"); if (!btn) return;
+  const id = btn.closest("[data-id]")?.dataset.id; if (!id) return;
+  if (btn.dataset.c === "fol") {
+    if (folhetoAberto.has(id)) folhetoAberto.delete(id); else folhetoAberto.add(id);
+    desenharLista();
+    return;
+  }
+  if (btn.dataset.c !== "del") return;
+  folhetoAberto.delete(id);
   Dados.d.lista = Dados.d.lista.filter(x => String(x.id) !== id); Dados.salvar(); desenharLista();
 });
 $("#btnCalcLista").onclick = () => { calcularLista.forcar = true; calcularLista(); };

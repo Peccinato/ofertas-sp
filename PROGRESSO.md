@@ -7,6 +7,14 @@ sessão) retomar este trabalho, leia isto primeiro e continue daqui.
 
 ---
 
+## "Ver folheto" na Lista, 30/11/2026 (código do Hydrogen, revisão do Claude)
+
+Item da lista cujo preço veio de folheto ganha "Ver folheto do {mercado} · pág. N": abre a página dentro da
+própria linha (toque de novo fecha; toque na imagem abre em tamanho real; PDF vira link). Itens de loja
+online não mudam; escondido no modo mercado. Produtos de folheto passaram a levar `pagina` e `titulo`.
+Estado aberto em `folhetoAberto` (Set). `sw.js` → `ofertas-sp-v8`. Testado em cópia local com os dados
+publicados (celular, modo "Dividir em 2"). Backup: `backups/2026-11-30-ver-folheto-lista/`.
+
 ## Cota do Gemini sem desperdício, 17/11/2026 (código do Hydrogen, revisão do Claude)
 
 O modelo principal grátis aceita uns 20 pedidos por dia. Em 16/11, quatro folhetos com 503 gastaram
